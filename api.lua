@@ -32,16 +32,16 @@ local account
 local pushes = {}
 
 -- What went wrong, as a person reads it: no file and line before it.
-function api.reason(problem)
-    return (tostring(problem):gsub(POSITION, ""))
-end
+function api.reason(problem) return (tostring(problem):gsub(POSITION, "")) end
 
 -- GitHub's answer, and the token sent with it: the user's when signed in. With `ask`, signed out, the user signs in first.
 function api.request(method, url, json, ask)
     local token = otium.auth.token(ask and { ask = true } or nil)
     if ask and not token then error("Not signed in to GitHub: nothing was sent", 0) end
     local headers = {}
-    for name, value in pairs(HEADERS) do headers[name] = value end
+    for name, value in pairs(HEADERS) do
+        headers[name] = value
+    end
     if token then headers.Authorization = "Bearer " .. token end
     local response = otium.http.request({ method = method, url = url, headers = headers, json = json })
     -- A token GitHub refuses is forgotten, so the next try signs in again.
@@ -130,7 +130,9 @@ function api.choose()
     local repos = api.read(api.ROOT .. "/user/repos?per_page=100&sort=updated")
     local current = api.repository()
     local rows = { { new = true } }
-    for _, repo in ipairs(repos) do rows[#rows + 1] = repo end
+    for _, repo in ipairs(repos) do
+        rows[#rows + 1] = repo
+    end
     local picked = otium.ui.pick(rows, {
         title = "This vault's repository",
         text = function(row) return row.new and "New private repository…" or row.full_name end,
@@ -149,10 +151,26 @@ function api.choose()
     if made then
         local name = otium.ui.input({ prompt = "Name of the new private repository" })
         if not name or name == "" then return nil end
-        picked = api.written("POST", api.ROOT .. "/user/repos", { name = name, private = true, description = "Notes, kept by Otium" })
+        picked = api.written(
+            "POST",
+            api.ROOT .. "/user/repos",
+            { name = name, private = true, description = "Notes, kept by Otium" }
+        )
     end
     otium.settings.set(REPOSITORY, picked.full_name)
     return picked.full_name, made
+end
+
+-- GitHub Choose Repository, and the button beside the setting: one of yours picked, then said.
+function api.choose_repository()
+    local ok, repo = pcall(api.choose)
+    if not ok then return otium.notify(api.reason(repo)) end
+    if repo then
+        otium.notify(
+            "This vault's repository is " .. repo,
+            { action = "Show Issues", command = require("names").ISSUES }
+        )
+    end
 end
 
 -- The repository, else one asked for: picked from yours when signed in, else typed in Settings, which open.
@@ -167,10 +185,12 @@ end
 -- as Markdown's own image, which Otium draws.
 function api.plain(text)
     local markdown = (text or ""):gsub("\r\n", "\n")
-    return (markdown:gsub("<img%s[^>]->", function(tag)
-        local source = tag:match('src="([^"]+)"')
-        return source and "![" .. (tag:match('alt="([^"]*)"') or "") .. "](" .. source .. ")" or tag
-    end))
+    return (
+        markdown:gsub("<img%s[^>]->", function(tag)
+            local source = tag:match('src="([^"]+)"')
+            return source and "![" .. (tag:match('alt="([^"]*)"') or "") .. "](" .. source .. ")" or tag
+        end)
+    )
 end
 
 -- An account as a link to its profile, `@login` its words.
@@ -178,10 +198,12 @@ function api.person(login) return "[@" .. login .. "](" .. PROFILES .. login .. 
 
 -- The `@mentions` of text with no code in it as links to the accounts.
 local function linked(text)
-    return (text:gsub(MENTION, function(at, login)
-        if at > 1 and text:sub(at - 1, at - 1):match(NOT_BEFORE_MENTION) then return nil end
-        return api.person(login)
-    end))
+    return (
+        text:gsub(MENTION, function(at, login)
+            if at > 1 and text:sub(at - 1, at - 1):match(NOT_BEFORE_MENTION) then return nil end
+            return api.person(login)
+        end)
+    )
 end
 
 -- GitHub's text to read, each `@mention` a link to the account, code left as it is. Never for text

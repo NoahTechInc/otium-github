@@ -6,7 +6,7 @@ local api = require("api")
 
 local sync = {}
 
-sync.VIEW = "GitHub Changes"
+local VIEW = require("names").CHANGES
 local ITEM = "git"
 local ORIGIN = "origin"
 local HTTPS = "^https://github%.com/"
@@ -17,8 +17,14 @@ local GIT = ".git"
 local NO_IDENTITY = "who commits"
 -- Git's refusals as a person reads them: both sides have new commits; GitHub changed a file changed here too.
 local REFUSALS = {
-    { said = "both changed", plainly = "GitHub and this vault both have commits the other lacks, and Otium cannot merge them yet" },
-    { said = "conflict", plainly = "GitHub changed a note this vault changed too: commit or undo yours there, then sync again" },
+    {
+        said = "both changed",
+        plainly = "GitHub and this vault both have commits the other lacks, and Otium cannot merge them yet",
+    },
+    {
+        said = "conflict",
+        plainly = "GitHub changed a note this vault changed too: commit or undo yours there, then sync again",
+    },
 }
 local SHORT_ID = 7
 local DATE = "%Y-%m-%d %H:%M"
@@ -73,7 +79,9 @@ local function title(path) return (path:match("[^/]+$"):gsub(MARKDOWN, "")) end
 -- `names`, the first few, then how many more.
 local function listed(names)
     local shown = {}
-    for index = 1, math.min(#names, NAMED) do shown[index] = names[index] end
+    for index = 1, math.min(#names, NAMED) do
+        shown[index] = names[index]
+    end
     local more = #names - #shown
     local text = table.concat(shown, ", ")
     return more > 0 and text .. " and " .. more .. " more" or text
@@ -87,7 +95,9 @@ local function message_for(files)
         kinds[file.status] = true
     end
     local count = 0
-    for _ in pairs(kinds) do count = count + 1 end
+    for _ in pairs(kinds) do
+        count = count + 1
+    end
     local only = count == 1 and next(kinds)
     local verb = only == "new" and "Add" or only == "deleted" and "Delete" or "Update"
     return verb .. " " .. listed(names)
@@ -110,7 +120,10 @@ local function commit(message)
     if not tostring(id):find(NO_IDENTITY, 1, true) then error(api.reason(id), 0) end
     local author = api.author()
     if not author then
-        error("Sign in to GitHub to commit as your account, or set user.name and user.email in the vault's git config", 0)
+        error(
+            "Sign in to GitHub to commit as your account, or set user.name and user.email in the vault's git config",
+            0
+        )
     end
     return otium.git.commit(message, author)
 end
@@ -129,7 +142,9 @@ end
 -- is none; asked first when the vault has another origin, or a repository's files would come in. True when done.
 local function connect()
     local repo, made = api.repository()
-    if not repo then repo, made = api.choose() end
+    if not repo then
+        repo, made = api.choose()
+    end
     if not repo then return false end
     local url = api.origin()
     local was = api.repo_of(url)
@@ -139,7 +154,9 @@ local function connect()
     elseif url then
         question = "This vault syncs with " .. url .. ". Sync with " .. repo .. " in its place?"
     elseif not made then
-        question = "Keep this vault's notes in " .. repo .. "? What it holds comes into the vault, and your notes go to it"
+        question = "Keep this vault's notes in "
+            .. repo
+            .. "? What it holds comes into the vault, and your notes go to it"
     end
     if question and not otium.ui.confirm(question) then return false end
     otium.git.init()
@@ -162,7 +179,11 @@ local function show_status(status)
     if not status then return otium.status.set(ITEM, nil) end
     local changed = #status.files
     local text = (status.branch or "detached") .. (changed > 0 and " · " .. changed .. " changed" or "")
-    otium.status.set(ITEM, failed and text .. " · sync failed" or text, { command = sync.VIEW, icon = failed and "warning" or "branch" })
+    otium.status.set(
+        ITEM,
+        failed and text .. " · sync failed" or text,
+        { command = VIEW, icon = failed and "warning" or "branch" }
+    )
 end
 
 -- How long ago, in words a person says.
@@ -184,14 +205,14 @@ function sync.run(quiet)
         if quiet then return nil end
         error("Not signed in to GitHub: nothing was synced", 0)
     end
-    otium.status.set(ITEM, "Syncing…", { command = sync.VIEW, icon = "sync" })
+    otium.status.set(ITEM, "Syncing…", { command = VIEW, icon = "sync" })
     -- An empty repository has nothing to bring: the push makes its branch.
     local pulled, came = pcall(otium.git.pull, { token = token })
     local files = otium.git.status().files
     local committed = #files > 0 and commit(message_for(files)) and #files
     local pushed, refused = pcall(otium.git.push, { token = token })
     tried_at = os.time()
-    otium.views.refresh(sync.VIEW)
+    otium.views.refresh(VIEW)
     -- A pull refused says why the push is too: GitHub has commits this vault has not.
     if not pushed then error(refusal(pulled and refused or came), 0) end
     synced_at = tried_at
@@ -208,9 +229,9 @@ local function quietly()
     local was = failed
     failed = not ok and api.reason(problem) or nil
     if failed and failed ~= was then
-        otium.notify("GitHub sync failed: " .. failed, { action = "Show", command = sync.VIEW })
+        otium.notify("GitHub sync failed: " .. failed, { action = "Show", command = VIEW })
     end
-    otium.views.refresh(sync.VIEW)
+    otium.views.refresh(VIEW)
 end
 
 -- Sync from a command or a button, the vault connected first when it is not: what it did, or why it could not.
@@ -218,13 +239,13 @@ function sync.now()
     local already = remote()
     local url, why = connected()
     if not url then
-        otium.views.refresh(sync.VIEW)
+        otium.views.refresh(VIEW)
         if why then otium.notify(why) end
         return
     end
     local ok, said = pcall(sync.run, false)
     failed = not ok and api.reason(said) or nil
-    otium.views.refresh(sync.VIEW)
+    otium.views.refresh(VIEW)
     otium.notify((already and "" or "This vault syncs with " .. api.repo_of(url) .. ". ") .. (failed or said))
 end
 
@@ -237,7 +258,7 @@ function sync.commit_typed()
     local typed = otium.ui.input({ prompt = "Commit message (empty: " .. made .. ")" })
     if typed == nil then return end
     local ok, id = pcall(commit, typed ~= "" and typed or made)
-    otium.views.refresh(sync.VIEW)
+    otium.views.refresh(VIEW)
     if not ok then return otium.notify(api.reason(id)) end
     otium.notify("Committed " .. #status.files .. (#status.files == 1 and " file" or " files") .. " as " .. short(id))
 end
@@ -251,153 +272,137 @@ local function open_file(path)
 end
 
 -- What changed since the last commit, a guiding row when nothing did; the status bar told too.
-local function changes()
+function sync.changes()
     local ok, status = pcall(otium.git.status)
     show_status(ok and status or nil)
     local rows = {}
     local url = remote()
     local repo = api.repository()
     if not url then
-        rows[1] = repo and { guide = "sync", title = "Sync this vault with " .. repo, detail = CONNECT, icon = "cloud" } or CHOOSE
+        rows[1] = repo and { guide = "sync", title = "Sync this vault with " .. repo, detail = CONNECT, icon = "cloud" }
+            or CHOOSE
     elseif failed then
-        rows[1] = { guide = FAILED.guide, title = FAILED.title, detail = failed .. " · Enter tries again", icon = FAILED.icon }
+        rows[1] = {
+            guide = FAILED.guide,
+            title = FAILED.title,
+            detail = failed .. " · Enter tries again",
+            icon = FAILED.icon,
+        }
     end
     if not ok then return rows end
     if url and #status.files == 0 then
         local detail = synced_at and "Synced " .. ago(synced_at) .. " · Enter syncs" or "Enter syncs with " .. repo
         rows[#rows + 1] = { guide = NOTHING.guide, title = NOTHING.title, detail = detail, icon = NOTHING.icon }
     end
-    for _, file in ipairs(status.files) do rows[#rows + 1] = file end
+    for _, file in ipairs(status.files) do
+        rows[#rows + 1] = file
+    end
     return rows
 end
 
-otium.views.add({
-    name = sync.VIEW,
-    icon = "branch",
-    desc = "What changed since the last commit, each file's diff beside it; Commit and Sync",
-    every = 30,
-    items = changes,
-    rows = {
-        id = function(item) return item.guide or item.path end,
-        text = function(item) return item.title or title(item.path) end,
-        detail = function(item)
-            if item.guide then return item.detail end
-            local folder = item.path:match("^(.+)/[^/]+$")
-            return SAID[item.status] .. (folder and " · " .. folder or "")
-        end,
-        icon = function(item) return item.icon or ICONS[item.status] end,
-    },
-    panes = { { "rows", width = 0.3 }, "diff" },
-    open = function(item)
-        if item.guide then return sync.now() end
-        local patch = otium.git.diff({ path = item.path })
-        local shown = patch ~= "" and fenced(patch) or "No text to show: the file is not text, or only its mode changed.\n"
-        otium.ui.show("# " .. title(item.path) .. "\n\n" .. SAID[item.status] .. " · " .. item.path .. "\n\n" .. shown, {
-            id = "diff:" .. item.path,
-            pane = "diff",
-            read_only = true,
-        })
+-- How a changed file's row reads: its note's name, what was done to it and in which folder; a guide's own words.
+sync.rows = {
+    id = function(item) return item.guide or item.path end,
+    text = function(item) return item.title or title(item.path) end,
+    detail = function(item)
+        if item.guide then return item.detail end
+        local folder = item.path:match("^(.+)/[^/]+$")
+        return SAID[item.status] .. (folder and " · " .. folder or "")
     end,
-    actions = {
-        { name = "Commit", icon = "check", pane = "rows", run = function() sync.commit_typed() end },
-        { name = "Sync", icon = "sync", pane = "rows", run = function() sync.now() end },
-        { name = "Open Note", icon = "note", pane = "diff", run = function(item) if item.path then open_file(item.path) end end },
-    },
-})
+    icon = function(item) return item.icon or ICONS[item.status] end,
+}
 
--- Changes the status bar and the view follow: a note saved, made, renamed or trashed, the vault opened.
-local function changed() otium.views.refresh(sync.VIEW) end
-for _, event in ipairs({ "note_saved", "note_created", "note_renamed", "note_trashed" }) do otium.on(event, changed) end
+-- A row opened: a guide syncs; a file's diff shown beside the list.
+function sync.open(item)
+    if item.guide then return sync.now() end
+    local patch = otium.git.diff({ path = item.path })
+    local shown = patch ~= "" and fenced(patch) or "No text to show: the file is not text, or only its mode changed.\n"
+    otium.ui.show("# " .. title(item.path) .. "\n\n" .. SAID[item.status] .. " · " .. item.path .. "\n\n" .. shown, {
+        id = "diff:" .. item.path,
+        pane = "diff",
+        read_only = true,
+    })
+end
 
-otium.on("vault_opened", function()
+-- The diff pane's Open Note: the note of the file it shows.
+function sync.open_note(item)
+    if item and item.path then open_file(item.path) end
+end
+
+local function changed() otium.views.refresh(VIEW) end
+
+-- The vault opened: what changed read, and a sync unless Sync is Off.
+function sync.vault_opened()
     changed()
     if otium.settings.get("sync") ~= OFF then quietly() end
-end)
+end
 
--- Each minute, a sync when the setting's time has passed since the last.
-otium.every(MINUTE, function()
+-- Each minute: a sync when the setting's time has passed since the last.
+function sync.tick()
     local minutes = EVERY[otium.settings.get("sync")]
     if minutes and (not tried_at or os.time() - tried_at >= minutes * MINUTE) then quietly() end
-end)
+end
 
-otium.command.add("GitHub Sync", {
-    desc = "Commit every change, bring GitHub's commits, then send this vault's",
-    icon = "sync",
-    run = function() sync.now() end,
-})
+-- GitHub's commits brought, without sending this vault's.
+function sync.pull()
+    local url, why = connected()
+    if not url then return why and otium.notify(why) end
+    local token = otium.auth.token({ ask = true })
+    if not token then return end
+    local ok, came = pcall(otium.git.pull, { token = token })
+    changed()
+    otium.notify(
+        not ok and refusal(came)
+            or came == 0 and "Up to date"
+            or "Brought " .. came .. (came == 1 and " commit" or " commits")
+    )
+end
 
-otium.command.add("GitHub Commit", {
-    desc = "Commit every change, with a message typed or one made for it",
-    icon = "check",
-    run = function() sync.commit_typed() end,
-})
+-- This vault's commits sent, without committing or bringing GitHub's.
+function sync.push()
+    local url, why = connected()
+    if not url then return why and otium.notify(why) end
+    local token = otium.auth.token({ ask = true })
+    if not token then return end
+    local ok, refused = pcall(otium.git.push, { token = token })
+    otium.notify(ok and "Sent" or refusal(refused))
+end
 
-otium.command.add("GitHub Pull", {
-    desc = "Bring GitHub's commits, without sending this vault's",
-    icon = "download",
-    run = function()
-        local url, why = connected()
-        if not url then return why and otium.notify(why) end
-        local token = otium.auth.token({ ask = true })
-        if not token then return end
-        local ok, came = pcall(otium.git.pull, { token = token })
-        changed()
-        otium.notify(not ok and refusal(came) or came == 0 and "Up to date" or "Brought " .. came .. (came == 1 and " commit" or " commits"))
-    end,
-})
+-- The branch's commits, newest first, each with its message.
+function sync.history()
+    local ok, commits = pcall(otium.git.log)
+    if not ok or #commits == 0 then return otium.notify("No commit yet") end
+    otium.ui.pick(commits, {
+        title = #commits .. " commits",
+        text = function(picked) return picked.summary end,
+        detail = function(picked) return short(picked.id) .. " · " .. picked.author .. " · " .. ago(picked.time) end,
+        preview = function(picked) return picked.message end,
+    })
+end
 
-otium.command.add("GitHub Push", {
-    desc = "Send this vault's commits, without committing or bringing GitHub's",
-    icon = "upload",
-    run = function()
-        local url, why = connected()
-        if not url then return why and otium.notify(why) end
-        local token = otium.auth.token({ ask = true })
-        if not token then return end
-        local ok, refused = pcall(otium.git.push, { token = token })
-        otium.notify(ok and "Sent" or refusal(refused))
-    end,
-})
-
-otium.command.add("GitHub History", {
-    desc = "The branch's commits, newest first, each with its message",
-    icon = "clock",
-    run = function()
-        local ok, commits = pcall(otium.git.log)
-        if not ok or #commits == 0 then return otium.notify("No commit yet") end
-        otium.ui.pick(commits, {
-            title = #commits .. " commits",
-            text = function(picked) return picked.summary end,
-            detail = function(picked) return short(picked.id) .. " · " .. picked.author .. " · " .. ago(picked.time) end,
-            preview = function(picked) return picked.message end,
-        })
-    end,
-})
-
-otium.command.add("GitHub Branches", {
-    desc = "Switch to a branch, or make one",
-    icon = "branch",
-    run = function()
-        local ok, branches = pcall(otium.git.branches)
-        if not ok then return otium.notify("This vault is no repository yet: GitHub Sync keeps it in yours") end
-        local rows = { { new = true } }
-        for _, branch in ipairs(branches) do rows[#rows + 1] = branch end
-        local picked = otium.ui.pick(rows, {
-            title = "Branches",
-            text = function(row) return row.new and "New Branch…" or row.name end,
-            icon = function(row) return row.new and "sparkle" or row.current and "check" or "branch" end,
-            detail = function(row) return row.current and "Checked out" or nil end,
-        })
-        if not picked or picked.current then return end
-        local name = picked.name
-        if picked.new then
-            name = otium.ui.input({ prompt = "New branch, from this commit" })
-            if not name or name == "" then return end
-        end
-        local switched, refused = pcall(otium.git.switch, name, { create = picked.new })
-        changed()
-        otium.notify(switched and "On " .. name or api.reason(refused))
-    end,
-})
+-- A branch switched to, or a new one made from this commit.
+function sync.branches()
+    local ok, branches = pcall(otium.git.branches)
+    if not ok then return otium.notify("This vault is no repository yet: GitHub Sync keeps it in yours") end
+    local rows = { { new = true } }
+    for _, branch in ipairs(branches) do
+        rows[#rows + 1] = branch
+    end
+    local picked = otium.ui.pick(rows, {
+        title = "Branches",
+        text = function(row) return row.new and "New Branch…" or row.name end,
+        icon = function(row) return row.new and "sparkle" or row.current and "check" or "branch" end,
+        detail = function(row) return row.current and "Checked out" or nil end,
+    })
+    if not picked or picked.current then return end
+    local name = picked.name
+    if picked.new then
+        name = otium.ui.input({ prompt = "New branch, from this commit" })
+        if not name or name == "" then return end
+    end
+    local switched, refused = pcall(otium.git.switch, name, { create = picked.new })
+    changed()
+    otium.notify(switched and "On " .. name or api.reason(refused))
+end
 
 return sync

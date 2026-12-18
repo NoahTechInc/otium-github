@@ -48,6 +48,32 @@
       "notices": [
         "This vault is no repository yet: GitHub Sync keeps it in yours"
       ]
+    },
+    {
+      "about": "Pull there, signed out, asks to sign in first: nothing said, nothing sent",
+      "command": "GitHub Pull",
+      "notices": [],
+      "sent": []
+    },
+    {
+      "about": "Push there too",
+      "command": "GitHub Push",
+      "notices": [],
+      "sent": []
+    },
+    {
+      "about": "History there has no commit to list",
+      "command": "GitHub History",
+      "notices": [
+        "No commit yet"
+      ]
+    },
+    {
+      "about": "Branches there says what to do first",
+      "command": "GitHub Branches",
+      "notices": [
+        "This vault is no repository yet: GitHub Sync keeps it in yours"
+      ]
     }
   ]
 }

@@ -5,7 +5,9 @@
 
 local api = require("api")
 
-local VIEW = "GitHub Issues"
+local issues = {}
+
+local VIEW = require("names").ISSUES
 local PAGE = 100
 local DAY_LENGTH = 10
 local DIVIDER = "---"
@@ -68,7 +70,9 @@ end
 -- The drafts written down, so they outlast a quit: a list, in the order they were started.
 local function save_drafts()
     local list = {}
-    for number = 1, drafted do list[#list + 1] = drafts[number] end
+    for number = 1, drafted do
+        list[#list + 1] = drafts[number]
+    end
     otium.data.set(DRAFTS, list)
 end
 
@@ -82,7 +86,9 @@ end
 
 local function names(list, field)
     local listed = {}
-    for _, item in ipairs(list or {}) do listed[#listed + 1] = field and item[field] or item end
+    for _, item in ipairs(list or {}) do
+        listed[#listed + 1] = field and item[field] or item
+    end
     return listed
 end
 
@@ -129,7 +135,7 @@ local function show_first(repo, listed)
 end
 
 -- The issues the settings ask for, the repository's drafts above them; a guiding row when there are none to list.
-local function issues()
+function issues.list()
     local repo = api.repository()
     if not repo then return { CHOOSE } end
     local state = otium.settings.get("state")
@@ -142,14 +148,28 @@ local function issues()
         return { response = response, token = token }
     end)
     if not ok then
-        return { { guide = "retry", title = "GitHub could not be reached", detail = api.reason(answer) .. " · Enter tries again", icon = "warning" } }
+        return {
+            {
+                guide = "retry",
+                title = "GitHub could not be reached",
+                detail = api.reason(answer) .. " · Enter tries again",
+                icon = "warning",
+            },
+        }
     end
     if not answer then return { SIGN_IN } end
     local response, token = answer.response, answer.token
     -- Signed out, GitHub answers for a private repository as if it were not there.
     if response.status == api.NOT_FOUND and not token then return { SIGN_IN } end
     if response.status >= api.FIRST_FAILURE then
-        return { { guide = "retry", title = "GitHub answered " .. response.status, detail = repo .. " · Enter tries again", icon = "warning" } }
+        return {
+            {
+                guide = "retry",
+                title = "GitHub answered " .. response.status,
+                detail = repo .. " · Enter tries again",
+                icon = "warning",
+            },
+        }
     end
     local listed = draft_rows(repo)
     for _, issue in ipairs(response.json) do
@@ -168,12 +188,22 @@ end
 local function issue_page(issue, editable)
     local state = issue.state == CLOSED and "Closed" or "Open"
     local facts = {
-        "**" .. state .. "** · #" .. issue.number .. " · " .. api.person(issue.user.login) .. " opened "
-            .. issue.created_at:sub(1, DAY_LENGTH) .. " · updated " .. issue.updated_at:sub(1, DAY_LENGTH),
+        "**"
+            .. state
+            .. "** · #"
+            .. issue.number
+            .. " · "
+            .. api.person(issue.user.login)
+            .. " opened "
+            .. issue.created_at:sub(1, DAY_LENGTH)
+            .. " · updated "
+            .. issue.updated_at:sub(1, DAY_LENGTH),
     }
     local labels, assignees = names(issue.labels, "name"), names(issue.assignees, "login")
     if #labels > 0 then facts[#facts + 1] = "Labels: " .. table.concat(labels, ", ") end
-    for index, login in ipairs(assignees) do assignees[index] = api.person(login) end
+    for index, login in ipairs(assignees) do
+        assignees[index] = api.person(login)
+    end
     if #assignees > 0 then facts[#facts + 1] = "Assigned: " .. table.concat(assignees, ", ") end
     facts[#facts + 1] = "[Open on GitHub](" .. issue.html_url .. ")"
     local body = api.plain(issue.body)
@@ -188,10 +218,20 @@ local function show_thread(issue)
     local parts = { "# Comments on #" .. issue.number }
     if #comments == 0 then parts[#parts + 1] = "No comments yet." end
     for _, comment in ipairs(comments) do
-        parts[#parts + 1] = "## " .. api.person(comment.user.login) .. " · " .. comment.created_at:sub(1, DAY_LENGTH) .. "\n\n"
+        parts[#parts + 1] = "## "
+            .. api.person(comment.user.login)
+            .. " · "
+            .. comment.created_at:sub(1, DAY_LENGTH)
+            .. "\n\n"
             .. api.mentions(api.plain(comment.body))
     end
-    show(table.concat(parts, "\n\n" .. DIVIDER .. "\n\n") .. "\n", "comments", "comments:" .. issue.url, repo_of(issue.url), true)
+    show(
+        table.concat(parts, "\n\n" .. DIVIDER .. "\n\n") .. "\n",
+        "comments",
+        "comments:" .. issue.url,
+        repo_of(issue.url),
+        true
+    )
 end
 
 -- The number of the draft the issue pane shows, as the view hands its panes over; nil for an issue.
@@ -223,9 +263,20 @@ local function show_draft(number)
     creating = number
     local draft = drafts[number]
     show(draft.text, "issue", NEW_ID .. number, draft.repo)
-    local from = draft.from and " Made from the note " .. draft.from .. ", which links to the issue once it is saved." or ""
-    show("# New issue in " .. draft.repo .. "\n\nWrite its title and text in the pane beside, then Save. "
-        .. "Until then it is a draft, listed above the issues." .. from .. "\n", "comments", "comments:new", draft.repo, true)
+    local from = draft.from and " Made from the note " .. draft.from .. ", which links to the issue once it is saved."
+        or ""
+    show(
+        "# New issue in "
+            .. draft.repo
+            .. "\n\nWrite its title and text in the pane beside, then Save. "
+            .. "Until then it is a draft, listed above the issues."
+            .. from
+            .. "\n",
+        "comments",
+        "comments:new",
+        draft.repo,
+        true
+    )
     otium.views.select(VIEW, DRAFT_ID .. number)
     otium.views.focus(VIEW, "issue")
 end
@@ -312,7 +363,9 @@ local function quote(url, text)
     })
     if not comment then return end
     local quoted = { "@" .. comment.user.login }
-    for line in (api.plain(comment.body) .. "\n"):gmatch("([^\n]*)\n") do quoted[#quoted + 1] = "> " .. line end
+    for line in (api.plain(comment.body) .. "\n"):gmatch("([^\n]*)\n") do
+        quoted[#quoted + 1] = "> " .. line
+    end
     local written_so_far = text:gsub("<!%-%-.-%-%->", ""):gsub("^%s+", "")
     show(REPLY_HINT .. table.concat(quoted, "\n") .. "\n\n" .. written_so_far, "reply", "reply:" .. url, repo_of(url))
 end
@@ -327,141 +380,131 @@ local function set_state(url, state, said)
     show_issue(url)
 end
 
-otium.views.add({
-    name = VIEW,
-    icon = "inbox",
-    desc = "The repository's issues, one opened beside them with its thread and a reply",
-    every = 300,
-    items = issues,
-    rows = {
-        id = function(item) return item.guide or (item.draft and DRAFT_ID .. item.draft) or item.number end,
-        text = function(item) return item.title end,
-        detail = function(item)
-            if item.guide or item.draft then return item.detail end
-            local labels = table.concat(names(item.labels, "name"), ", ")
-            return "#" .. item.number .. " · @" .. item.user.login .. (labels ~= "" and " · " .. labels or "")
-        end,
-        icon = function(item)
-            if item.icon then return item.icon end
-            if item.state == CLOSED then return "check" end
-            return item.comments > 0 and "chat" or "inbox"
-        end,
-        section = function(item) return item.milestone and item.milestone.title or nil end,
-    },
-    -- The list, the issue beside it, and its thread above the reply.
-    panes = { { "rows", width = 0.25 }, "issue", { "comments", { "reply", height = 0.25 } } },
-    open = function(item, panes)
-        keep_draft(panes)
-        if item.guide == "repo" then return api.repository_or_ask() end
-        if item.guide == "retry" then return otium.views.refresh(VIEW) end
-        if item.guide == "new" then return start_draft() end
-        if item.guide == "sign_in" then
-            if otium.auth.token({ ask = true }) then otium.views.refresh(VIEW) end
-            return
-        end
-        if item.draft then return show_draft(item.draft) end
-        -- A row of the repository listed before, as `R` opens it again after another was chosen.
-        if not same(repo_of(item.url), api.repository()) then return end
-        show_issue(item.url)
+-- How an issue's row reads: its title, number, author and labels, its milestone as the section; a guide's own words.
+issues.rows = {
+    id = function(item) return item.guide or (item.draft and DRAFT_ID .. item.draft) or item.number end,
+    text = function(item) return item.title end,
+    detail = function(item)
+        if item.guide or item.draft then return item.detail end
+        local labels = table.concat(names(item.labels, "name"), ", ")
+        return "#" .. item.number .. " · @" .. item.user.login .. (labels ~= "" and " · " .. labels or "")
     end,
-    write = function(id, text)
-        local kind, where = id:match("^(%a+):(.+)$")
-        if kind == "issue" then save(where, text) elseif kind == "new" then create(tonumber(where), text) elseif kind == "reply" then post(where, text) end
+    icon = function(item)
+        if item.icon then return item.icon end
+        if item.state == CLOSED then return "check" end
+        return item.comments > 0 and "chat" or "inbox"
     end,
-    actions = {
-        {
-            name = "Save",
-            icon = "upload",
-            pane = "issue",
-            run = function(_, text, panes)
-                local number = draft_in(panes)
-                if number then create(number, text) else save(shown_issue(), text) end
-            end,
-        },
-        { name = "Close Issue", icon = "check", pane = "issue", run = keeping(function(item) set_state(shown_issue(item), CLOSED, "closed") end) },
-        { name = "Reopen", icon = "inbox", pane = "issue", run = keeping(function(item) set_state(shown_issue(item), "open", "reopened") end) },
-        -- On the list: a new issue needs no row, and the list is read again with no key to know.
-        { name = "New Issue", icon = "pencil", pane = "rows", run = keeping(start_draft) },
-        { name = "Refresh", icon = "sync", pane = "rows", run = function() otium.views.refresh(VIEW) end },
-        { name = "Refresh", icon = "sync", pane = "comments", run = keeping(function(item) show_issue(shown_issue(item)) end) },
-        { name = "Post Comment", icon = "send", pane = "reply", run = function(item, text) post(shown_issue(item), text) end },
-        { name = "Quote", icon = "quote", pane = "reply", run = function(item, text) quote(shown_issue(item), text) end },
-        {
-            name = "Assign to Me",
-            icon = "person",
-            run = keeping(function(issue)
-                if issue.draft then return otium.notify(NOT_YET) end
-                -- Signed in first: whose account it is goes in the request.
-                if not otium.auth.token({ ask = true }) then return end
-                api.written("POST", issue.url .. "/assignees", { assignees = { api.me() } })
-                otium.notify("Issue #" .. issue.number .. " assigned to you")
-                show_issue(issue.url)
-            end),
-        },
-        {
-            name = "Open on GitHub",
-            icon = "globe",
-            run = function(issue)
-                if issue.draft then return otium.notify(NOT_YET) end
-                otium.open_url(issue.html_url)
-            end,
-        },
-        {
-            name = "Copy Link",
-            icon = "link",
-            run = function(issue)
-                if issue.draft then return otium.notify(NOT_YET) end
-                otium.clipboard.set(issue.html_url)
-                otium.notify("Link to #" .. issue.number .. " copied")
-            end,
-        },
-        {
-            name = "Discard Draft",
-            icon = "trash",
-            run = keeping(function(item)
-                if not item.draft then return otium.notify("Only a draft is discarded: this issue is on GitHub") end
-                if not otium.ui.confirm("Discard the draft " .. item.title .. "?") then return end
-                drafts[item.draft] = nil
-                save_drafts()
-                -- Its pane shows the issue shown before it, so Save there never sends its text.
-                if creating == item.draft then
-                    creating = nil
-                    if showing then show_issue(showing) end
-                end
-                otium.notify("Draft discarded")
-            end),
-        },
-    },
-})
+    section = function(item) return item.milestone and item.milestone.title or nil end,
+}
+
+-- A row opened: a guide does what it says; a draft or an issue shown in the panes.
+function issues.open(item, panes)
+    keep_draft(panes)
+    if item.guide == "repo" then return api.repository_or_ask() end
+    if item.guide == "retry" then return otium.views.refresh(VIEW) end
+    if item.guide == "new" then return start_draft() end
+    if item.guide == "sign_in" then
+        if otium.auth.token({ ask = true }) then otium.views.refresh(VIEW) end
+        return
+    end
+    if item.draft then return show_draft(item.draft) end
+    -- A row of the repository listed before, as `R` opens it again after another was chosen.
+    if not same(repo_of(item.url), api.repository()) then return end
+    show_issue(item.url)
+end
+
+-- `:w` in a pane: the issue saved, the draft sent, or the reply posted.
+function issues.write(id, text)
+    local kind, where = id:match("^(%a+):(.+)$")
+    if kind == "issue" then
+        save(where, text)
+    elseif kind == "new" then
+        create(tonumber(where), text)
+    elseif kind == "reply" then
+        post(where, text)
+    end
+end
+
+-- The issue pane's Save: a draft sent, an issue's title and text saved.
+function issues.save(_, text, panes)
+    local number = draft_in(panes)
+    if number then
+        create(number, text)
+    else
+        save(shown_issue(), text)
+    end
+end
+
+issues.close = keeping(function(item) set_state(shown_issue(item), CLOSED, "closed") end)
+issues.reopen = keeping(function(item) set_state(shown_issue(item), "open", "reopened") end)
+issues.new_issue = keeping(start_draft)
+issues.refresh_thread = keeping(function(item) show_issue(shown_issue(item)) end)
+function issues.post_comment(item, text) post(shown_issue(item), text) end
+function issues.quote_comment(item, text) quote(shown_issue(item), text) end
+
+issues.assign_to_me = keeping(function(issue)
+    if issue.draft then return otium.notify(NOT_YET) end
+    -- Signed in first: whose account it is goes in the request.
+    if not otium.auth.token({ ask = true }) then return end
+    api.written("POST", issue.url .. "/assignees", { assignees = { api.me() } })
+    otium.notify("Issue #" .. issue.number .. " assigned to you")
+    show_issue(issue.url)
+end)
+
+function issues.open_on_github(issue)
+    if issue.draft then return otium.notify(NOT_YET) end
+    otium.open_url(issue.html_url)
+end
+
+function issues.copy_link(issue)
+    if issue.draft then return otium.notify(NOT_YET) end
+    otium.clipboard.set(issue.html_url)
+    otium.notify("Link to #" .. issue.number .. " copied")
+end
+
+issues.discard_draft = keeping(function(item)
+    if not item.draft then return otium.notify("Only a draft is discarded: this issue is on GitHub") end
+    if not otium.ui.confirm("Discard the draft " .. item.title .. "?") then return end
+    drafts[item.draft] = nil
+    save_drafts()
+    -- Its pane shows the issue shown before it, so Save there never sends its text.
+    if creating == item.draft then
+        creating = nil
+        if showing then show_issue(showing) end
+    end
+    otium.notify("Draft discarded")
+end)
 
 -- The note open here, or what is selected in it, as a draft: its first heading the title, else the note's own;
 -- the rest the text, frontmatter left out and wiki links as their words, which GitHub would show as typed.
-otium.command.add("GitHub Issue from Note", {
-    desc = "A new issue's draft of this note, or of its selection, to check before Save; the note links to the issue then. "
-        .. "At :, a repository after the name, as owner/name, takes it there",
-    icon = "pencil",
-    run = function(argument)
-        local note = otium.editor.note()
-        if not note or note.shown then return otium.notify("Open a note first: its text makes the draft") end
-        if argument and not argument:match(REPO_NAME) then return otium.notify("Name the repository as owner/name") end
-        local repo = argument or api.repository_or_ask()
-        if not repo then return end
-        local selection = otium.editor.selection()
-        local text = (selection and selection.text or otium.editor.text()):gsub(FRONTMATTER, ""):gsub(NAMED_LINK, "%1"):gsub(LINK, "%1")
-        local heading, rest = text:match(FIRST_HEADING)
-        local body = (heading and rest or text):gsub("^%s+", ""):gsub("%s+$", "")
-        local number = new_draft(repo, "# " .. (heading or note.title) .. "\n\n" .. DIVIDER .. "\n\n" .. body .. "\n", note.title, note.id)
-        otium.views.open(VIEW)
-        show_draft(number)
-        otium.views.refresh(VIEW)
-    end,
-})
+function issues.from_note(argument)
+    local note = otium.editor.note()
+    if not note or note.shown then return otium.notify("Open a note first: its text makes the draft") end
+    if argument and not argument:match(REPO_NAME) then return otium.notify("Name the repository as owner/name") end
+    local repo = argument or api.repository_or_ask()
+    if not repo then return end
+    local selection = otium.editor.selection()
+    local text = (selection and selection.text or otium.editor.text())
+        :gsub(FRONTMATTER, "")
+        :gsub(NAMED_LINK, "%1")
+        :gsub(LINK, "%1")
+    local heading, rest = text:match(FIRST_HEADING)
+    local body = (heading and rest or text):gsub("^%s+", ""):gsub("%s+$", "")
+    local number = new_draft(
+        repo,
+        "# " .. (heading or note.title) .. "\n\n" .. DIVIDER .. "\n\n" .. body .. "\n",
+        note.title,
+        note.id
+    )
+    otium.views.open(VIEW)
+    show_draft(number)
+    otium.views.refresh(VIEW)
+end
 
-otium.command.add("GitHub Open Repository", {
-    desc = "The repository on GitHub, in your browser",
-    icon = "globe",
-    run = function()
-        local repo = api.repository_or_ask()
-        if repo then otium.open_url("https://github.com/" .. repo) end
-    end,
-})
+-- The repository on GitHub, in your browser.
+function issues.open_repository()
+    local repo = api.repository_or_ask()
+    if repo then otium.open_url("https://github.com/" .. repo) end
+end
+
+return issues
