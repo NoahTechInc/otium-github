@@ -1,0 +1,21 @@
+[
+  {
+    "url": "https://api.github.com/repos/someone/project/issues/7",
+    "number": 7,
+    "title": "Crash on save",
+    "state": "open",
+    "user": { "login": "me" },
+    "labels": [{ "name": "bug" }],
+    "comments": 1
+  },
+  {
+    "url": "https://api.github.com/repos/someone/project/issues/8",
+    "number": 8,
+    "title": "Add dark icons",
+    "state": "open",
+    "user": { "login": "other" },
+    "labels": [],
+    "comments": 0,
+    "pull_request": { "url": "https://api.github.com/repos/someone/project/pulls/8" }
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "repo": "someone/private"
+  },
+  "http": [
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/private/issues?per_page=100&state=open",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "about": "a private repository, signed out, asks to sign in",
+      "view": "GitHub Issues",
+      "effects": [
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "Sign in to GitHub"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

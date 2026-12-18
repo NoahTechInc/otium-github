@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "about": "with no repository set and none for the vault, the issues ask for one",
+      "view": "GitHub Issues",
+      "effects": [
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "Choose a repository"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "about": "a vault with no repository asks to choose one, and the status bar names nothing",
+      "view": "GitHub Changes",
+      "effects": [
+        {
+          "status": {
+            "id": "git",
+            "text": null
+          }
+        },
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "Choose a repository"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "about": "Sync there, signed out, asks to sign in first: nothing said, nothing sent",
+      "command": "GitHub Sync",
+      "notices": [],
+      "sent": []
+    },
+    {
+      "about": "Commit there says so too",
+      "command": "GitHub Commit",
+      "notices": [
+        "This vault is no repository yet: GitHub Sync keeps it in yours"
+      ]
+    }
+  ]
+}

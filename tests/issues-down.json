@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "repo": "someone/down"
+  },
+  "http": [
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/down/issues?per_page=100&state=open",
+      "status": 503,
+      "body": {
+        "message": "Unavailable"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "about": "GitHub failing is a row to try again from, not an error",
+      "view": "GitHub Issues",
+      "effects": [
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "GitHub answered 503",
+                "detail": "someone/down · Enter tries again"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

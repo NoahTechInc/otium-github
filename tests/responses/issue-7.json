@@ -1,0 +1,15 @@
+{
+  "url": "https://api.github.com/repos/someone/project/issues/7",
+  "repository_url": "https://api.github.com/repos/someone/project",
+  "comments_url": "https://api.github.com/repos/someone/project/issues/7/comments",
+  "html_url": "https://github.com/someone/project/issues/7",
+  "number": 7,
+  "title": "Crash on save",
+  "state": "open",
+  "user": { "login": "me" },
+  "labels": [{ "name": "bug" }],
+  "assignees": [],
+  "created_at": "2026-12-03T09:00:00Z",
+  "updated_at": "2026-12-15T10:00:00Z",
+  "body": "It crashes."
+}

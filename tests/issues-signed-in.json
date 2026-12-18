@@ -1,0 +1,245 @@
+{
+  "settings": {
+    "repo": "someone/project"
+  },
+  "token": "recorded",
+  "http": [
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/project/issues?per_page=100&state=open",
+      "body_file": "responses/issues.json"
+    },
+    {
+      "method": "GET",
+      "url": "https://api.github.com/user",
+      "body": {
+        "login": "me"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/project/issues/7",
+      "body_file": "responses/issue-7.json"
+    },
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/project/issues/7/comments",
+      "body_file": "responses/comments-7.json"
+    },
+    {
+      "method": "PATCH",
+      "url": "https://api.github.com/repos/someone/project/issues/7",
+      "body_file": "responses/issue-7.json"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.github.com/repos/someone/project/issues/7/comments",
+      "status": 201,
+      "body": {
+        "id": 1
+      }
+    }
+  ],
+  "cases": [
+    {
+      "about": "the view lists the open issues, pull requests left out, and opens the first beside them",
+      "view": "GitHub Issues",
+      "effects": [
+        {
+          "show": {
+            "id": "issue:https://api.github.com/repos/someone/project/issues/7",
+            "pane": "issue",
+            "title": "someone/project"
+          }
+        },
+        {
+          "select_row": {
+            "view": "GitHub Issues",
+            "id": "7"
+          }
+        },
+        {
+          "show": {
+            "pane": "comments"
+          }
+        },
+        {
+          "show": {
+            "id": "reply:https://api.github.com/repos/someone/project/issues/7",
+            "pane": "reply"
+          }
+        },
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "Crash on save",
+                "detail": "#7 · @me · bug"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "about": "an issue you wrote opens to edit, its thread beside it, and an empty reply pane",
+      "view": "GitHub Issues",
+      "call": {
+        "open": {
+          "url": "https://api.github.com/repos/someone/project/issues/7"
+        }
+      },
+      "effects": [
+        {
+          "show": {
+            "title": "someone/project",
+            "id": "issue:https://api.github.com/repos/someone/project/issues/7",
+            "pane": "issue",
+            "read_only": false,
+            "symbol": "arrow.triangle.branch"
+          }
+        },
+        {
+          "select_row": {
+            "view": "GitHub Issues",
+            "id": "7"
+          }
+        },
+        {
+          "show": {
+            "pane": "comments",
+            "read_only": true
+          }
+        },
+        {
+          "show": {
+            "pane": "reply",
+            "read_only": false
+          }
+        }
+      ]
+    },
+    {
+      "about": "a row of the repository listed before another was chosen opens nothing",
+      "view": "GitHub Issues",
+      "call": {
+        "open": {
+          "url": "https://api.github.com/repos/someone/other/issues/696"
+        }
+      },
+      "effects": [],
+      "sent": []
+    },
+    {
+      "about": ":w saves the title and the text under the divider, never the header",
+      "view": "GitHub Issues",
+      "call": {
+        "write": {
+          "id": "issue:https://api.github.com/repos/someone/project/issues/7",
+          "text": "# Crash on save\n\n**Open** · #7 · @me opened 2026-12-03 · updated 2026-12-15  \n[Open on GitHub](https://github.com/someone/project/issues/7)\n\n---\n\nIt crashes.\n\n---\n\nA rule of its own.\n"
+        }
+      },
+      "notices": [
+        "Issue #7 saved"
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "url": "https://api.github.com/repos/someone/project/issues/7",
+          "body": {
+            "title": "Crash on save",
+            "body": "It crashes.\n\n---\n\nA rule of its own."
+          }
+        }
+      ],
+      "effects": [
+        {
+          "refresh_view": {
+            "name": "GitHub Issues"
+          }
+        }
+      ]
+    },
+    {
+      "about": "Post Comment sends what the reply pane holds, the hint left out",
+      "view": "GitHub Issues",
+      "call": {
+        "action": "Post Comment",
+        "item": {
+          "url": "https://api.github.com/repos/someone/project/issues/7",
+          "number": 7
+        },
+        "text": "<!-- Write your comment here, then Post Comment (or :w). Quote puts a comment above it. -->\n\nThanks!\n"
+      },
+      "notices": [
+        "Comment posted"
+      ],
+      "sent": [
+        {
+          "method": "POST",
+          "body": {
+            "body": "Thanks!"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.github.com/repos/someone/project/issues/7"
+        },
+        {
+          "method": "GET",
+          "url": "https://api.github.com/repos/someone/project/issues/7/comments"
+        }
+      ]
+    },
+    {
+      "about": "an empty reply posts nothing",
+      "view": "GitHub Issues",
+      "call": {
+        "action": "Post Comment",
+        "item": {
+          "url": "https://api.github.com/repos/someone/project/issues/7",
+          "number": 7
+        },
+        "text": "<!-- Write your comment here, then Post Comment (or :w). Quote puts a comment above it. -->\n\n"
+      },
+      "notices": [
+        "Write the comment in the reply pane first"
+      ],
+      "sent": []
+    },
+    {
+      "about": "the repository set is the one Changes offers to sync the vault with",
+      "view": "GitHub Changes",
+      "effects": [
+        {
+          "status": {
+            "id": "git",
+            "text": null
+          }
+        },
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "Sync this vault with someone/project"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "about": "Close Issue on a row of the repository listed before another was chosen changes nothing",
+      "view": "GitHub Issues",
+      "call": {
+        "action": "Close Issue",
+        "item": {
+          "url": "https://api.github.com/repos/someone/other/issues/696",
+          "number": 696
+        }
+      },
+      "error": "Open an issue first",
+      "sent": []
+    }
+  ]
+}

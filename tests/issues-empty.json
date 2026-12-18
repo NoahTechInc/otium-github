@@ -1,0 +1,46 @@
+{
+  "settings": {
+    "repo": "someone/quiet"
+  },
+  "http": [
+    {
+      "method": "GET",
+      "url": "https://api.github.com/repos/someone/quiet/issues?per_page=100&state=open",
+      "body": []
+    }
+  ],
+  "cases": [
+    {
+      "about": "a repository with no open issue says so, Enter starts one, and the panes say there is none to read",
+      "view": "GitHub Issues",
+      "effects": [
+        {
+          "show": {
+            "pane": "issue",
+            "text": "# someone/quiet\n\nNo issue to read here yet.\n"
+          }
+        },
+        {
+          "show": {
+            "pane": "comments"
+          }
+        },
+        {
+          "show": {
+            "pane": "reply"
+          }
+        },
+        {
+          "rows": {
+            "rows": [
+              {
+                "text": "No open issues in someone/quiet",
+                "detail": "Enter starts a new one"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

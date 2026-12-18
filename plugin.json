@@ -1,0 +1,25 @@
+{
+  "name": "GitHub",
+  "author": "NoahTechInc",
+  "description": "Keep your notes on GitHub and work with its issues: sync on its own, see what changed, and turn a note into an issue.",
+  "repository": "https://github.com/NoahTechInc/otium-github",
+  "icon": "branch",
+  "otium": 1,
+  "hosts": ["api.github.com", "github.com"],
+  "changes_notes": true,
+  "settings": [
+    { "key": "repo", "title": "Repository", "type": "text", "placeholder": "owner/name", "vault": true, "help": "This vault's: its issues, and where Sync keeps your notes. Choose… lists yours once you sign in", "button": { "title": "Choose…", "command": "GitHub Choose Repository" } },
+    { "key": "sync", "title": "Sync", "type": "choice", "choices": ["Off", "When the vault opens", "Every 5 minutes", "Every 15 minutes", "Every hour"], "default": "Off", "vault": true, "help": "Commits your changes, brings the repository's and sends yours; every choice also syncs when the vault opens" },
+    { "key": "state", "title": "Issues", "type": "choice", "choices": ["open", "closed", "all"], "default": "open" },
+    { "key": "mine", "title": "Only mine", "type": "switch", "default": false, "help": "Issues you opened; needs you signed in" }
+  ],
+  "sign_in": {
+    "service": "GitHub",
+    "client_id": "Ov23li91QukXO5FiRZxn",
+    "device_url": "https://github.com/login/device/code",
+    "token_url": "https://github.com/login/oauth/access_token",
+    "scopes": ["repo"],
+    "help": "Syncs your notes and answers issues, private repositories too; GitHub asks you to allow repo access.",
+    "link": { "title": "No account? Make one", "url": "https://github.com/signup" }
+  }
+}
