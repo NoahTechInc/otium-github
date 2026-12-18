@@ -59,3 +59,7 @@ It syncs over https; for a vault whose origin is an ssh address, it offers to sw
 
 `tests/` holds its cases, with GitHub's answers recorded.
 **Check Plugin…** in Otium runs them, with its lint, its load and its benchmark.
+
+## License
+
+Apache 2.0: see [LICENSE](LICENSE).
